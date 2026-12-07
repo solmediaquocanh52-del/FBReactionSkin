@@ -18,5 +18,8 @@ NS_ASSUME_NONNULL_BEGIN
 // bai hoc ClownEdit 1.0.5 (kenh file thang da chung minh tren Facebook).
 NSDictionary<NSString *, id> * _Nullable RSReadPrefsDict(void);
 BOOL RSBoolPref(NSString *key, BOOL fallback);
+// Nguon da cap prefs o lan doc gan nhat: duong dan file thang, "CFPreferences"
+// (du phong) hoac "mac-dinh" (khong nguon nao co gia tri).
+NSString *RSLastPrefsSource(void);
 
 NS_ASSUME_NONNULL_END

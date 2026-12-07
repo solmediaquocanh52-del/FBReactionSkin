@@ -108,7 +108,7 @@ static void RSPrefsChangedCallback(CFNotificationCenterRef center, void *observe
                                    CFDictionaryRef userInfo) {
     (void)center; (void)observer; (void)name; (void)object; (void)userInfo;
     RSReloadPrefs();
-    RSLog(@"prefs: da nap lai (enabled=%d debugLog=%d)", gEnabled, gDebugLog);
+    RSLog(@"prefs: da nap lai (enabled=%d debugLog=%d, nguon=%@)", gEnabled, gDebugLog, RSLastPrefsSource());
 }
 
 #pragma mark - Anh Cinematic
@@ -397,9 +397,18 @@ static NSString * _Nullable RSKeyForImageName(NSString *name) {
         UIImage *im = ((UIImageView *)view).image;
         extra = im ? [NSString stringWithFormat:@" image=%@", im] : @" image=nil";
     }
-    [lines addObject:[NSString stringWithFormat:@"%@%@ f=%@ label='%@' layer=%@%@",
+    // Facebook ve bang ComponentKit + lop C++ (FBRichTextLayer khong phoi
+    // chuoi qua ObjC — ClownEdit da chung minh). Reaction rat co the la
+    // drawable Keyframes/KF ve thang len layer nen probe ghi ca class cua
+    // layer.contents (CGImage / KFImage / drawable la) + so sublayer.
+    id contents = view.layer.contents;
+    NSString *contentsInfo = contents
+        ? [NSString stringWithFormat:@" contents=%@", NSStringFromClass([contents class])]
+        : @" contents=-";
+    [lines addObject:[NSString stringWithFormat:@"%@%@ f=%@ label='%@' layer=%@ sublayers=%lu%@%@",
                       indent, NSStringFromClass([view class]), NSStringFromCGRect(view.frame),
-                      label, NSStringFromClass([view.layer class]), extra]];
+                      label, NSStringFromClass([view.layer class]),
+                      (unsigned long)view.layer.sublayers.count, contentsInfo, extra]];
     for (UIView *sub in view.subviews) {
         [self dumpView:sub depth:depth + 1 lines:lines budget:budget];
     }
@@ -538,6 +547,7 @@ static UIImage * _Nullable RSReplacementForName(NSString *name) {
         RSReloadPrefs();
         RSLogAlways(@"=== FBReactionSkin %@ khoi dong trong %@ | enabled=%d debugLog=%d ===",
                     RS_VERSION, [[NSBundle mainBundle] bundleIdentifier], gEnabled, gDebugLog);
+        RSLogAlways(@"prefs: nguon doc cai dat = %@", RSLastPrefsSource());
         RSLogAlways(@"hooks: UIImage imageNamed x2 da cai (lop 1); scanner lop 2 se chay sau khi app active");
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
                                         RSPrefsChangedCallback, RS_PREFS_CHANGED_NOTIFICATION,
