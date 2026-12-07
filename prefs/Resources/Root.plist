@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>ĐỔI HÌNH REACTION</string>
+			<key>footerText</key>
+			<string>Đổi hình 7 reaction có sẵn của Facebook (Like, Love, Care, Haha, Wow, Sad, Angry) sang phong cách Cinematic bóng kính. Chỉ đổi phần hiển thị trên máy này — bấm vào vẫn gửi đúng loại reaction gốc, người khác vẫn thấy hình gốc. Đổi công tắc là ăn ngay trong Facebook đang mở, không cần respring.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.anhdang.fbreactionskin</string>
+			<key>key</key>
+			<string>enabled</string>
+			<key>label</key>
+			<string>Bật FBReactionSkin</string>
+			<key>PostNotification</key>
+			<string>com.anhdang.fbreactionskin/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>PHONG CÁCH</string>
+			<key>footerText</key>
+			<string>Phong cách hình: Cinematic (cố định ở bản 1.0.0).</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>NHẬT KÝ</string>
+			<key>footerText</key>
+			<string>Nhật ký nằm trong Facebook: mở Facebook, chạm nút nổi RS để xem trạng thái, chia sẻ hoặc xoá log. Bản 1.0.0 là bản dò + thử thay hình — gửi log sau lần test đầu để em chốt cứng điểm neo thật cho bản sau.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.anhdang.fbreactionskin</string>
+			<key>key</key>
+			<string>debugLog</string>
+			<key>label</key>
+			<string>Ghi nhật ký gỡ lỗi</string>
+			<key>PostNotification</key>
+			<string>com.anhdang.fbreactionskin/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>FBReactionSkin 1.0.0 — com.anhdang.fbreactionskin — chỉ chạy trong Facebook (com.facebook.Facebook).</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Respring</string>
+			<key>action</key>
+			<string>respringTapped:</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>FBReactionSkin</string>
+</dict>
+</plist>
