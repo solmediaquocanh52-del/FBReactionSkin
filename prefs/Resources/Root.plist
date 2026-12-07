@@ -32,15 +32,17 @@
 			<key>label</key>
 			<string>PHONG CÁCH</string>
 			<key>footerText</key>
-			<string>Phong cách hình: Cinematic (cố định ở bản 1.0.0).</string>
+			<string>Phong cách hình: Cinematic (cố định ở bản 1.0.1).</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
+			<key>id</key>
+			<string>logGroup</string>
 			<key>label</key>
 			<string>NHẬT KÝ</string>
 			<key>footerText</key>
-			<string>Nhật ký nằm trong Facebook: mở Facebook, chạm nút nổi RS để xem trạng thái, chia sẻ hoặc xoá log. Bản 1.0.0 là bản dò + thử thay hình — gửi log sau lần test đầu để em chốt cứng điểm neo thật cho bản sau.</string>
+			<string>Nhật ký do Facebook gửi về trang này — không còn nút nổi trong Facebook. Bấm Xem nhật ký để đọc, Chia sẻ log để gửi, Xoá log để dọn. Nếu kênh chính chưa có dữ liệu, trang nhật ký tự tìm log trong bộ nhớ Facebook.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -58,9 +60,33 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Xem nhật ký</string>
+			<key>action</key>
+			<string>showLogTapped:</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Chia sẻ log</string>
+			<key>action</key>
+			<string>shareLogTapped:</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Xoá log</string>
+			<key>action</key>
+			<string>clearLogTapped:</string>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>FBReactionSkin 1.0.0 — com.anhdang.fbreactionskin — chỉ chạy trong Facebook (com.facebook.Facebook).</string>
+			<string>FBReactionSkin 1.0.1 — com.anhdang.fbreactionskin — chỉ chạy trong Facebook (com.facebook.Facebook).</string>
 		</dict>
 		<dict>
 			<key>cell</key>

@@ -1,4 +1,4 @@
-// RSShared.m — FBReactionSkin 1.0.0
+// RSShared.m — FBReactionSkin 1.0.1
 // Doc prefs: FILE THANG la duong chinh (ClownEdit 1.0.5 da chung minh tren may
 // that: module trong Facebook chi doc dung cong tac khi doc thang file plist
 // /var/jb/var/mobile/Library/Preferences/...); CFPreferences chi la du phong.

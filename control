@@ -1,8 +1,8 @@
 Package: com.anhdang.fbreactionskin
 Name: FBReactionSkin
-Version: 1.0.0
+Version: 1.0.1
 Architecture: iphoneos-arm
-Description: Đổi hình 7 reaction có sẵn của Facebook (Like, Love, Care, Haha, Wow, Sad, Angry) sang phong cách Cinematic bóng kính — chỉ đổi phần hiển thị trên máy này, bấm vào vẫn gửi đúng loại reaction gốc. 1.0.0: bản dò + thử thay hình (móc tên ảnh + phủ hình theo nhãn reaction), có nhật ký gỡ lỗi và nút nổi RS trong Facebook để xem/chia sẻ log. Có công tắc bật/tắt và công tắc log trong Cài đặt.
+Description: Đổi hình 7 reaction có sẵn của Facebook (Like, Love, Care, Haha, Wow, Sad, Angry) sang phong cách Cinematic bóng kính — chỉ đổi phần hiển thị trên máy này, bấm vào vẫn gửi đúng loại reaction gốc. 1.0.1: bỏ hẳn nút nổi RS trong Facebook — nhật ký chuyển vào Cài đặt (mục Nhật ký: xem/chia sẻ/xoá log + số liệu trạng thái); sửa lớp phủ hình: view mang nhãn reaction có kích thước 0x0 thì neo hình lên view cha có kích thước thật; probe dump mọi cửa sổ kèm chuỗi superview của view mang nhãn.
 Maintainer: Anh Dang
 Author: Anh Dang
 Section: Tweaks
