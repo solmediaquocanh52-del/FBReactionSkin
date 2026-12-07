@@ -1,11 +1,11 @@
-// RSShared.h — FBReactionSkin 1.0.1 (com.anhdang.fbreactionskin)
+// RSShared.h — FBReactionSkin 1.0.2 (com.anhdang.fbreactionskin)
 // Khai bao dung chung cho tweak: doc prefs thang tu file plist.
 #import <Foundation/Foundation.h>
 #import <CoreFoundation/CoreFoundation.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
-#define RS_VERSION @"1.0.1"
+#define RS_VERSION @"1.0.2"
 #define RS_PREFS_DOMAIN @"com.anhdang.fbreactionskin"
 #define RS_PREFS_CHANGED_NOTIFICATION CFSTR("com.anhdang.fbreactionskin/prefsChanged")
 
@@ -25,6 +25,8 @@ NS_ASSUME_NONNULL_BEGIN
 #define RS_KEY_STAT_DUMP_COUNT @"statDumpCount"
 #define RS_KEY_STAT_SETTINGS_SOURCE @"statSettingsSource"
 #define RS_KEY_STAT_OVERLAY_COUNTS @"statOverlayCounts"
+#define RS_KEY_STAT_LAYER_COUNTS @"statLayerCounts"
+#define RS_KEY_STAT_LAYER_DUMP_COUNT @"statLayerDumpCount"
 #define RS_KEY_STAT_UPDATED_AT @"statUpdatedAt"
 
 // Doc prefs thang tu file plist o cac duong dan jailbreak (rootless/rootful/

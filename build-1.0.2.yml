@@ -1,4 +1,4 @@
-name: Build FBReactionSkin 1.0.1
+name: Build FBReactionSkin 1.0.2
 
 on:
   push:
@@ -54,5 +54,5 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FBReactionSkin-1.0.1-${{ matrix.scheme }}
+          name: FBReactionSkin-1.0.2-${{ matrix.scheme }}
           path: packages/*.deb

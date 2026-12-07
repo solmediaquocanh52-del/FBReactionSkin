@@ -32,7 +32,7 @@
 			<key>label</key>
 			<string>PHONG CÁCH</string>
 			<key>footerText</key>
-			<string>Phong cách hình: Cinematic (cố định ở bản 1.0.1).</string>
+			<string>Phong cách hình: Cinematic (cố định ở bản 1.0.2).</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -86,7 +86,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>FBReactionSkin 1.0.1 — com.anhdang.fbreactionskin — chỉ chạy trong Facebook (com.facebook.Facebook).</string>
+			<string>FBReactionSkin 1.0.2 — com.anhdang.fbreactionskin — chỉ chạy trong Facebook (com.facebook.Facebook).</string>
 		</dict>
 		<dict>
 			<key>cell</key>

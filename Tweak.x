@@ -1,51 +1,63 @@
-// Tweak.x — FBReactionSkin 1.0.1 (com.anhdang.fbreactionskin)
+// Tweak.x — FBReactionSkin 1.0.2 (com.anhdang.fbreactionskin)
 // Doi HINH 7 reaction co san cua Facebook (Like, Love, Care, Haha, Wow, Sad,
 // Angry) sang phong cach Cinematic bong kinh — chi doi phan hien thi tren may
 // nay, bam vao van gui dung loai reaction goc len server.
 //
-// Thay doi 1.0.1 (theo log may that cua 1.0.0, phien 2026-12-08 02:21):
-//  - BO HAN nut noi "RS" + bang trong Facebook. Nhat ky chuyen ve trang
-//    Cai dat cua tweak: kenh chinh CFPreferences (mien
-//    com.anhdang.fbreactionskin, khoa logLines, giu 300 dong cuoi — kenh nay
-//    da chung minh voi Messenger o ClownEdit 1.0.3, chua chung minh voi
-//    Facebook) + file Documents/FBReactionSkin.log lam du phong. Trang thai
-//    (so lan khoi dong, so lan phu hinh tung loai, so lan moc anh chay,
-//    so lan dump, nguon doc cai dat) cung cong bo qua CFPreferences.
-//  - Lop 2 SUA LOI 0x0: log 1.0.0 cho thay ca 7 view mang nhan reaction deu
-//    co kich thuoc {0,0} nen phu hinh len do la vo hinh. Nay view nhan 0x0
-//    thi leo chuoi superview tim view cha gan nhat co kich thuoc that
-//    14–64pt lam NEO, phu hinh vao neo; ghi log toan bo chuoi superview
-//    (du lieu neo con thieu cua 1.0.0). Kiem tra lop phu da co bang cach
-//    quet truc tiep subviews cua neo — khong phu trung.
-//  - Probe: khi nghi ngo khay reaction, dump MOI cua so (khong chi cua so
-//    khoa FBShakeWindow), cong chuoi superview + cay con cua tung view
-//    mang nhan, ngan sach lon hon cho nhanh chua view nhan.
-// Log Documents: ghi bat dong bo qua hang doi rieng, tran ~5MB.
-// Moi loi deu bi bat va chi tat lop do — khong duoc lam vang Facebook.
+// Thay doi 1.0.2 (theo log may that cua 1.0.1, phien 2026-12-08 02:43 — anh
+// bao "van loi", hinh chua doi):
+//  - CHOT CAU TRUC: ca 7 view mang nhan reaction KHONG phai icon — moi view
+//    la UIView {0,0} chi chua 1 UILabel co kich thuoc bang dung do dai TEN
+//    reaction (Thich 30.7x13.3, Thuong thuong 83x13.3...). Chung la thanh
+//    phan NHAN CHU. Phu hinh len khung view la vo nghia (1.0.0+1.0.1 da dat
+//    21 lop phu vo hinh) -> BO HAN co che phu hinh len view/neo.
+//  - Ca 7 view nhan dung chung 1 view cha: UIView {{28,y},{334,0}} nam truc
+//    tiep duoi FBNewsFeedView, LAYER cua no co 15 sublayer. 334pt ~ chieu
+//    rong khay reaction — hinh hoc icon that gan nhu chac chan nam trong
+//    cay LAYER cua container nay (chua vong nao dump cay layer ca).
+//  - PROBE MOI (trong tam vong nay): khi tim thay container, dump de quy
+//    cay LAYER cua no (class, frame layer, class cua contents, name, an,
+//    zPosition). Dump toi da 3 lan/phien + dump them moi khi cau truc
+//    layer thay doi dang ke (so sublayer hoac frame bat ky sublayer nao).
+//    Cung dump cay layer cua cac view khac co layer 10–20 sublayer va
+//    chieu rong 300–360 khi nghi ngo khay dang mo.
+//  - THU THAY HINH O TANG LAYER: tu cay layer cua container, tim cac layer
+//    ung vien icon = layer (hoac layer chau) co contents, khung gan vuong
+//    28–56pt, xep thanh 1 hang ngang; sap xep theo x, 7 layer dau tien
+//    tu trai sang phai lan luot la like, love, care, haha, wow, sad,
+//    angry. Moi loai them 1 CALayer con ten "RSkin.<loai>" (contents =
+//    CGImage Cinematic, contentsGravity resizeAspect) vao superlayer cua
+//    layer icon goc, frame = frame cua layer goc trong he toa do cua
+//    superlayer do, zPosition tren cac layer anh em; layer goc chi bi an
+//    (opacity 0) khi no la layer la chua contents (ghi log ro da an gi).
+//    Quet lai moi 1.2s de kiem tra/sua theo ten "RSkin.*" — khong trung.
+//    Khong gom duoc thanh 1 hang sach thi ghi "no-row" kem dump layer va
+//    khong dat gi ca (ket qua probe thuan cho luot quet do).
+//  - Kenh log o Cai dat GIU NGUYEN (1.0.1 da chung minh: nguon thang la
+//    file prefs bi giu trong container Facebook; CFPreferences chua cho ra
+//    gi doc duoc). Doc prefs bang file thang + log Documents giu nguyen.
 
 #import <UIKit/UIKit.h>
 #import <Foundation/Foundation.h>
 #import <CoreFoundation/CoreFoundation.h>
+#import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
 #import <dlfcn.h>
 #import "RSShared.h"
-
-#define RS_OVERLAY_TAG 987651
 
 #pragma mark - Trang thai toan cuc
 
 static BOOL gEnabled = YES;
 static BOOL gDebugLog = YES;
 static BOOL gLayer1Disabled = NO;
-static BOOL gLayer2Disabled = NO;
+static BOOL gScannerDisabled = NO;
 static long gReplaceCount = 0;        // phien nay: so lan lop 1 thay hinh
-static long gOverlayCount = 0;        // phien nay: so lan lop 2 dat lop phu
 static long gImageHookFireCount = 0;  // phien nay: so lan moc anh khop
-static int gPickerDumps = 0;          // phien nay: so lan dump probe
+static long gLayerPlaceCount = 0;     // phien nay: so lan dat layer RSkin
+static int gPickerDumps = 0;          // phien nay: so lan dump probe view
+static int gLayerDumps = 0;           // phien nay: so lan dump cay layer
 static BOOL gPickerDumpArmed = YES;
 static dispatch_queue_t gLogQueue = NULL;
 static NSMutableSet<NSString *> *gSeenImageNames = nil;
-static NSMutableSet<NSString *> *gChainLoggedKeys = nil;
 static NSMutableDictionary<NSString *, UIImage *> *gSkinCache = nil;
 static __thread BOOL gInImageHook = NO;
 
@@ -55,9 +67,14 @@ static long gStatStartups = 0;
 static long gStatImageHookHits = 0;
 static long gStatImageReplaces = 0;
 static long gStatDumpCount = 0;
-static NSMutableDictionary<NSString *, NSNumber *> *gStatOverlayCounts = nil;
+static long gStatLayerDumpCount = 0;
+static NSMutableDictionary<NSString *, NSNumber *> *gStatLayerCounts = nil;
 static double gHandledClearTime = 0;
 static double gPendingClearTime = 0;
+
+// Theo doi container reaction (chi cham tren luong chinh, trong scanTick).
+static NSString *gLastLayerSignature = nil;
+static NSInteger gLastLabelKindCount = -1;
 
 // Buffer log cho kenh CFPreferences — CHI cham vao tren gLogQueue.
 static NSMutableArray<NSString *> *gLogBuffer = nil;
@@ -86,10 +103,14 @@ static void RSLoadState(void) {
     gStatImageHookHits = [state[RS_KEY_STAT_IMAGE_HOOK_HITS] longValue];
     gStatImageReplaces = [state[RS_KEY_STAT_IMAGE_REPLACES] longValue];
     gStatDumpCount = [state[RS_KEY_STAT_DUMP_COUNT] longValue];
+    gStatLayerDumpCount = [state[RS_KEY_STAT_LAYER_DUMP_COUNT] longValue];
     gHandledClearTime = [state[RS_KEY_CLEAR_REQUEST_TIME] doubleValue];
-    NSDictionary *counts = state[RS_KEY_STAT_OVERLAY_COUNTS];
+    NSDictionary *counts = state[RS_KEY_STAT_LAYER_COUNTS];
+    if (![counts isKindOfClass:[NSDictionary class]]) {
+        counts = state[RS_KEY_STAT_OVERLAY_COUNTS]; // tuong thich 1.0.1 tro ve truoc
+    }
     if ([counts isKindOfClass:[NSDictionary class]]) {
-        gStatOverlayCounts = [counts mutableCopy];
+        gStatLayerCounts = [counts mutableCopy];
     }
 }
 
@@ -204,7 +225,7 @@ static void RSReloadPrefs(void) {
         return;
     }
     // Khong doc duoc file thang: du phong CFPreferences (kem tin cay trong
-    // sandbox Facebook — giu nguyen hanh vi 1.0.0).
+    // sandbox Facebook — giu nguyen hanh vi cac ban truoc).
     gEnabled = RSBoolPref(RS_KEY_ENABLED, YES);
     gDebugLog = RSBoolPref(RS_KEY_DEBUG_LOG, YES);
     CFPropertyListRef ct = CFPreferencesCopyAppValue((__bridge CFStringRef)RS_KEY_CLEAR_REQUEST_TIME,
@@ -224,9 +245,10 @@ static void RSCheckClearRequest(void) {
     gStatImageHookHits = 0;
     gStatImageReplaces = 0;
     gStatDumpCount = 0;
-    [gStatOverlayCounts removeAllObjects];
+    gStatLayerDumpCount = 0;
+    [gStatLayerCounts removeAllObjects];
     gReplaceCount = 0;
-    gOverlayCount = 0;
+    gLayerPlaceCount = 0;
     gImageHookFireCount = 0;
     if (gLogQueue) {
         dispatch_async(gLogQueue, ^{
@@ -315,23 +337,34 @@ static NSString * _Nullable RSKeyForImageName(NSString *name) {
     return nil;
 }
 
-#pragma mark - Quan ly quet (lop 2 + probe)
+#pragma mark - Quan ly quet (probe view + probe/skin tang LAYER)
 
 @interface RSManager : NSObject
 @property (nonatomic, assign) BOOL started;
 + (instancetype)shared;
 - (NSArray<UIWindow *> *)allWindows;
 - (NSDictionary<NSString *, NSString *> *)labelToKey;
+- (NSArray<NSString *> *)typeOrder;
 - (void)startScanner;
 - (void)startFlushTimer;
 - (void)flushTick;
 - (void)scanTick;
-- (void)scanView:(UIView *)view depth:(int)depth inControl:(BOOL)inControl foundKeys:(NSMutableSet<NSString *> *)foundKeys labelled:(NSMutableArray<NSDictionary *> *)labelled;
-- (void)handleLabelledView:(UIView *)view key:(NSString *)key label:(NSString *)label;
-- (UIView * _Nullable)existingOverlayIn:(UIView *)view;
-- (UIView * _Nullable)anchorForView:(UIView *)view chain:(NSMutableArray<NSString *> *)chain;
+- (void)scanView:(UIView *)view depth:(int)depth inControl:(BOOL)inControl foundKeys:(NSMutableSet<NSString *> *)foundKeys labelled:(NSMutableArray<NSDictionary *> *)labelled container:(UIView * _Nullable * _Nullable)container others:(NSMutableArray<UIView *> *)others;
+- (BOOL)isContainerParent:(UIView *)parent;
+- (void)processContainer:(UIView *)container labelKinds:(NSInteger)labelKinds;
+- (void)processOtherContainer:(UIView *)view;
+- (NSString *)layerSignatureForLayer:(CALayer *)layer;
+- (void)appendSignatureForLayer:(CALayer *)layer depth:(int)depth into:(NSMutableString *)sig;
+- (void)dumpLayerTree:(CALayer *)layer rootLabel:(NSString *)rootLabel;
+- (void)dumpLayer:(CALayer *)layer depth:(int)depth lines:(NSMutableArray<NSString *> *)lines budget:(int *)budget;
+- (NSString *)contentsClassOfLayer:(CALayer *)layer;
+- (void)collectCandidatesInLayer:(CALayer *)layer containerLayer:(CALayer *)containerLayer depth:(int)depth into:(NSMutableArray<NSDictionary *> *)into;
+- (NSArray<NSDictionary *> * _Nullable)iconRowInContainerLayer:(CALayer *)containerLayer;
+- (void)attemptLayerSkinOnContainer:(UIView *)container;
+- (BOOL)placeSkinForType:(NSString *)type onIconLayer:(CALayer *)iconLayer containerLayer:(CALayer *)containerLayer;
 - (void)dumpProbeWithLabelled:(NSArray<NSDictionary *> *)labelled;
 - (void)dumpView:(UIView *)view depth:(int)depth lines:(NSMutableArray<NSString *> *)lines budget:(int *)budget;
+- (void)logSuperviewChainOfView:(UIView *)view key:(NSString *)key label:(NSString *)label;
 @end
 
 @implementation RSManager
@@ -359,11 +392,9 @@ static NSString * _Nullable RSKeyForImageName(NSString *name) {
 // va ghi file state. Anh chup bo dem lay o luong chinh, ghi o gLogQueue.
 - (void)flushTick {
     if (!gLogQueue) return;
-    // Bo qua luot nay neu khong co dong log moi va bo dem khong doi —
-    // tranh ghi CFPreferences lien tuc khi Facebook chi dang mo khong.
     static long lastFlushedSum = -1;
     long sum = gStatStartups + gStatImageHookHits + gStatImageReplaces
-             + gStatDumpCount + gOverlayCount;
+             + gStatDumpCount + gStatLayerDumpCount + gLayerPlaceCount;
     if (!gCFDirty && sum == lastFlushedSum) return;
     lastFlushedSum = sum;
     NSDateFormatter *fmt = [[NSDateFormatter alloc] init];
@@ -373,7 +404,9 @@ static NSString * _Nullable RSKeyForImageName(NSString *name) {
         RS_KEY_STAT_IMAGE_HOOK_HITS: @(gStatImageHookHits),
         RS_KEY_STAT_IMAGE_REPLACES: @(gStatImageReplaces),
         RS_KEY_STAT_DUMP_COUNT: @(gStatDumpCount),
-        RS_KEY_STAT_OVERLAY_COUNTS: gStatOverlayCounts ? [gStatOverlayCounts copy] : @{},
+        RS_KEY_STAT_LAYER_DUMP_COUNT: @(gStatLayerDumpCount),
+        RS_KEY_STAT_LAYER_COUNTS: gStatLayerCounts ? [gStatLayerCounts copy] : @{},
+        RS_KEY_STAT_OVERLAY_COUNTS: gStatLayerCounts ? [gStatLayerCounts copy] : @{},
         RS_KEY_STAT_SETTINGS_SOURCE: RSLastPrefsSource() ?: @"mac-dinh",
         RS_KEY_STAT_UPDATED_AT: [fmt stringFromDate:[NSDate date]] ?: @"",
     };
@@ -390,31 +423,6 @@ static NSString * _Nullable RSKeyForImageName(NSString *name) {
         }
     }
     return wins;
-}
-
-- (void)scanTick {
-    if (gLayer2Disabled) return;
-    @try {
-        if (!gEnabled) return;
-        NSMutableSet<NSString *> *found = [NSMutableSet set];
-        NSMutableArray<NSDictionary *> *labelled = [NSMutableArray array];
-        for (UIWindow *win in [self allWindows]) {
-            if (win.hidden) continue;
-            [self scanView:win depth:0 inControl:NO foundKeys:found labelled:labelled];
-        }
-        if (found.count >= 4 && gPickerDumpArmed && gPickerDumps < 3) {
-            gPickerDumpArmed = NO;
-            gPickerDumps++;
-            gStatDumpCount++;
-            RSLog(@"probe: nghi ngo khay reaction (%lu loai: %@) — dump lan %d (moi cua so + chuoi superview)",
-                  (unsigned long)found.count, [[found allObjects] componentsJoinedByString:@","], gPickerDumps);
-            [self dumpProbeWithLabelled:labelled];
-        }
-        if (found.count == 0) gPickerDumpArmed = YES;
-    } @catch (NSException *e) {
-        gLayer2Disabled = YES;
-        RSLogAlways(@"scanner: LOI %@ — da tat lop 2 de bao ve Facebook", e.name);
-    }
 }
 
 - (NSDictionary<NSString *, NSString *> *)labelToKey {
@@ -434,7 +442,24 @@ static NSString * _Nullable RSKeyForImageName(NSString *name) {
     return map;
 }
 
-- (void)scanView:(UIView *)view depth:(int)depth inControl:(BOOL)inControl foundKeys:(NSMutableSet<NSString *> *)foundKeys labelled:(NSMutableArray<NSDictionary *> *)labelled {
+- (NSArray<NSString *> *)typeOrder {
+    return @[@"like", @"love", @"care", @"haha", @"wow", @"sad", @"angry"];
+}
+
+#pragma mark Quet cay view — chi de DINH VI container, khong phu hinh nua
+
+// View cha truc tiep cua view nhan co phai la container da biet tu log
+// 1.0.1 khong: UIView ngang 300–360, cao 0, nam truc tiep duoi
+// FBNewsFeedView, layer co nhieu sublayer (15 o phien do).
+- (BOOL)isContainerParent:(UIView *)parent {
+    if (!parent) return NO;
+    CGFloat w = parent.bounds.size.width;
+    if (w < 300 || w > 360) return NO;
+    if (![NSStringFromClass([parent.superview class]) isEqualToString:@"FBNewsFeedView"]) return NO;
+    return YES;
+}
+
+- (void)scanView:(UIView *)view depth:(int)depth inControl:(BOOL)inControl foundKeys:(NSMutableSet<NSString *> *)foundKeys labelled:(NSMutableArray<NSDictionary *> *)labelled container:(UIView * _Nullable * _Nullable)container others:(NSMutableArray<UIView *> *)others {
     if (!view || depth > 40) return;
     BOOL selfIsControl = [view isKindOfClass:[UIControl class]];
     NSString *label = view.accessibilityLabel;
@@ -447,32 +472,292 @@ static NSString * _Nullable RSKeyForImageName(NSString *name) {
             if (isNewKey) {
                 [labelled addObject:@{@"view": view, @"key": key, @"label": label}];
             }
-            [self handleLabelledView:view key:key label:label];
+            // Dinh vi container: view cha [1] cua view nhan.
+            if (container && !*container && [self isContainerParent:view.superview]) {
+                *container = view.superview;
+            }
+        }
+    }
+    // Ung vien container phu cho probe: view ngang 300–360 ma layer co
+    // 10–20 sublayer (khay dang mo co the la 1 view khac container chinh).
+    if (others && view.bounds.size.width >= 300 && view.bounds.size.width <= 360) {
+        NSUInteger subs = view.layer.sublayers.count;
+        if (subs >= 10 && subs <= 20 && view != (container ? *container : nil)) {
+            if (![others containsObject:view] && others.count < 3) {
+                [others addObject:view];
+            }
         }
     }
     BOOL childInControl = inControl || selfIsControl;
     for (UIView *sub in view.subviews) {
-        if (sub.tag == RS_OVERLAY_TAG) continue;
-        [self scanView:sub depth:depth + 1 inControl:childInControl foundKeys:foundKeys labelled:labelled];
+        [self scanView:sub depth:depth + 1 inControl:childInControl foundKeys:foundKeys labelled:labelled container:container others:others];
     }
 }
 
-// Tim lop phu da dat TRUC TIEP trong view (khong de quy — viewWithTag de quy
-// co the nham lop phu cua reaction khac nam sau ben trong cung 1 neo lon).
-- (UIView * _Nullable)existingOverlayIn:(UIView *)view {
-    for (UIView *sub in view.subviews) {
-        if (sub.tag == RS_OVERLAY_TAG) return sub;
+- (void)scanTick {
+    if (gScannerDisabled) return;
+    @try {
+        if (!gEnabled) return;
+        NSMutableSet<NSString *> *found = [NSMutableSet set];
+        NSMutableArray<NSDictionary *> *labelled = [NSMutableArray array];
+        NSMutableArray<UIView *> *others = [NSMutableArray array];
+        UIView *container = nil;
+        for (UIWindow *win in [self allWindows]) {
+            if (win.hidden) continue;
+            [self scanView:win depth:0 inControl:NO foundKeys:found labelled:labelled container:&container others:others];
+        }
+        if (found.count >= 4 && gPickerDumpArmed && gPickerDumps < 3) {
+            gPickerDumpArmed = NO;
+            gPickerDumps++;
+            gStatDumpCount++;
+            RSLog(@"probe: nghi ngo cum reaction (%lu loai: %@) — dump view lan %d (chuoi superview + moi cua so)",
+                  (unsigned long)found.count, [[found allObjects] componentsJoinedByString:@","], gPickerDumps);
+            [self dumpProbeWithLabelled:labelled];
+        }
+        if (found.count == 0) gPickerDumpArmed = YES;
+        // Xu ly container: probe cay layer + thu thay hinh o tang layer.
+        if (container) {
+            [self processContainer:container labelKinds:(NSInteger)found.count];
+        } else {
+            gLastLabelKindCount = (NSInteger)found.count;
+        }
+        // Container phu: chi dump probe (khong dat hinh) de tim khay dang mo.
+        for (UIView *other in others) {
+            if (other == container) continue;
+            [self processOtherContainer:other];
+        }
+    } @catch (NSException *e) {
+        gScannerDisabled = YES;
+        RSLogAlways(@"scanner: LOI %@ — da tat scanner de bao ve Facebook", e.name);
     }
-    return nil;
 }
 
-// Leo chuoi superview tu view len toi cua so, ghi tung muc vao chain.
-// Tra ve view NEO: view cha gan nhat (khong phai chinh view) co ca hai
-// chieu trong 14–64pt; du phong: view cha gan nhat co chieu cao 14–64pt
-// va chieu ngang >= 14pt (truong hop neo la thanh khay ngang dai).
-- (UIView * _Nullable)anchorForView:(UIView *)view chain:(NSMutableArray<NSString *> *)chain {
+#pragma mark Probe cay LAYER cua container
+
+- (NSString *)contentsClassOfLayer:(CALayer *)layer {
+    @try {
+        id contents = layer.contents;
+        if (!contents) return @"-";
+        return NSStringFromClass([contents class]) ?: @"?";
+    } @catch (NSException *e) {
+        return @"(loi doc contents)";
+    }
+}
+
+- (void)dumpLayer:(CALayer *)layer depth:(int)depth lines:(NSMutableArray<NSString *> *)lines budget:(int *)budget {
+    if (!layer || *budget <= 0 || depth > 4) return;
+    (*budget)--;
+    NSMutableString *indent = [NSMutableString string];
+    for (int i = 0; i < depth; i++) [indent appendString:@"  "];
+    NSString *name = layer.name ?: @"";
+    [lines addObject:[NSString stringWithFormat:@"%@%@ name='%@' frame=%@ bounds=%@ contents=%@ sublayers=%lu hidden=%d opacity=%.2f z=%.1f",
+                      indent, NSStringFromClass([layer class]), name,
+                      NSStringFromCGRect(layer.frame), NSStringFromCGRect(layer.bounds),
+                      [self contentsClassOfLayer:layer],
+                      (unsigned long)layer.sublayers.count,
+                      layer.hidden ? 1 : 0, layer.opacity, layer.zPosition]];
+    for (CALayer *sub in layer.sublayers) {
+        [self dumpLayer:sub depth:depth + 1 lines:lines budget:budget];
+    }
+}
+
+- (void)dumpLayerTree:(CALayer *)layer rootLabel:(NSString *)rootLabel {
+    NSMutableArray<NSString *> *lines = [NSMutableArray array];
+    int budget = 200;
+    [self dumpLayer:layer depth:0 lines:lines budget:&budget];
+    gLayerDumps++;
+    gStatLayerDumpCount++;
+    RSLog(@"probe-layer: cay layer cua %@ (%lu dong):\n%@",
+          rootLabel, (unsigned long)lines.count,
+          [lines componentsJoinedByString:@"\n"]);
+}
+
+- (void)appendSignatureForLayer:(CALayer *)layer depth:(int)depth into:(NSMutableString *)sig {
+    if (!layer || depth > 3) return;
+    CGRect f = layer.frame;
+    [sig appendFormat:@"|%@:%.0f,%.0f,%.0f,%.0f:%@:%lu",
+     NSStringFromClass([layer class]), f.origin.x, f.origin.y,
+     f.size.width, f.size.height,
+     layer.contents ? @"c" : @"-", (unsigned long)layer.sublayers.count];
+    for (CALayer *sub in layer.sublayers) {
+        [self appendSignatureForLayer:sub depth:depth + 1 into:sig];
+    }
+}
+
+- (NSString *)layerSignatureForLayer:(CALayer *)layer {
+    NSMutableString *sig = [NSMutableString string];
+    [self appendSignatureForLayer:layer depth:0 into:sig];
+    return sig;
+}
+
+- (void)processContainer:(UIView *)container labelKinds:(NSInteger)labelKinds {
+    CALayer *root = container.layer;
+    NSString *sig = [self layerSignatureForLayer:root];
+    BOOL changed = ![sig isEqualToString:gLastLayerSignature ?: @""];
+    BOOL labelStateChanged = (labelKinds >= 4) != (gLastLabelKindCount >= 4);
+    if (changed) {
+        // Dump co tran: 3 lan dau + cac lan thay doi dang ke, tong tran 8.
+        if (gLayerDumps < 8) {
+            RSLog(@"probe-layer: container tim thay (view %@ frame %@, layer %lu sublayer) — cau truc layer %@; so loai nhan phien nay=%ld (phien truoc=%ld)",
+                  NSStringFromClass([container class]), NSStringFromCGRect(container.frame),
+                  (unsigned long)root.sublayers.count,
+                  gLastLayerSignature ? @"THAY DOI" : @"lan dau",
+                  (long)labelKinds, (long)gLastLabelKindCount);
+            [self dumpLayerTree:root rootLabel:[NSString stringWithFormat:@"container (view %@)", NSStringFromClass([container class])]];
+        }
+        gLastLayerSignature = sig;
+    } else if (labelStateChanged) {
+        RSLog(@"probe-layer: container khong doi cau truc layer; so loai nhan doi trang thai: %ld -> %ld (khay mo/dong khong lam doi geometry layer cua container nay)",
+              (long)gLastLabelKindCount, (long)labelKinds);
+    }
+    gLastLabelKindCount = labelKinds;
+    // Thu thay hinh o tang layer moi luot quet (tu kiem tra trung theo ten).
+    [self attemptLayerSkinOnContainer:container];
+}
+
+- (void)processOtherContainer:(UIView *)view {
+    // Chi dump khi cau truc khac container chinh va chua dump qua nhieu.
+    // Dung cung chu ky signature de tranh spam: key theo dia chi view la
+    // khong on dinh (CK tai tao view), nen gioi han bang tong so dump.
+    if (gLayerDumps >= 8) return;
+    static NSTimeInterval lastOtherDump = 0;
+    NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
+    if (now - lastOtherDump < 10) return;
+    lastOtherDump = now;
+    RSLog(@"probe-layer: ung vien container phu %@ frame %@ layer %lu sublayer — dump cay layer",
+          NSStringFromClass([view class]), NSStringFromCGRect(view.frame),
+          (unsigned long)view.layer.sublayers.count);
+    [self dumpLayerTree:view.layer rootLabel:[NSString stringWithFormat:@"ung vien phu %@", NSStringFromClass([view class])]];
+}
+
+#pragma mark Thu thay hinh o tang LAYER
+
+// Gom ung vien icon tu cay layer cua container: layer co contents, khung
+// gan vuong 28–56pt. Frame quy ve he toa do cua containerLayer de xet hang.
+- (void)collectCandidatesInLayer:(CALayer *)layer containerLayer:(CALayer *)containerLayer depth:(int)depth into:(NSMutableArray<NSDictionary *> *)into {
+    if (!layer || depth > 3) return;
+    for (CALayer *sub in layer.sublayers) {
+        if (sub.name && [sub.name hasPrefix:@"RSkin."]) continue;
+        @try {
+            if (sub.contents) {
+                CGRect f = sub.frame;
+                CGFloat w = f.size.width, h = f.size.height;
+                if (w >= 28 && w <= 56 && h >= 28 && h <= 56 && fabs(w - h) <= 8) {
+                    CGRect inContainer = [containerLayer convertRect:sub.bounds fromLayer:sub];
+                    [into addObject:@{@"layer": sub, @"rect": [NSValue valueWithCGRect:inContainer]}];
+                }
+            }
+        } @catch (NSException *e) {
+            (void)e;
+        }
+        [self collectCandidatesInLayer:sub containerLayer:containerLayer depth:depth + 1 into:into];
+    }
+}
+
+// Chon 1 hang ngang sach tu cac ung vien: nhom theo tam y (chenh <= 12pt),
+// lay nhom dong nhat; nhom phai co >= 7 layer. Tra ve 7 layer dau sap theo x.
+- (NSArray<NSDictionary *> * _Nullable)iconRowInContainerLayer:(CALayer *)containerLayer {
+    NSMutableArray<NSDictionary *> *all = [NSMutableArray array];
+    [self collectCandidatesInLayer:containerLayer containerLayer:containerLayer depth:0 into:all];
+    if (all.count < 7) return nil;
+    NSArray<NSDictionary *> *best = nil;
+    for (NSDictionary *cand in all) {
+        CGFloat cy = CGRectGetMidY([cand[@"rect"] CGRectValue]);
+        NSMutableArray<NSDictionary *> *row = [NSMutableArray array];
+        for (NSDictionary *o in all) {
+            CGFloat ocy = CGRectGetMidY([o[@"rect"] CGRectValue]);
+            if (fabs(ocy - cy) <= 12) [row addObject:o];
+        }
+        if (!best || row.count > best.count) best = row;
+    }
+    if (!best || best.count < 7) return nil;
+    NSArray<NSDictionary *> *sorted = [best sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+        CGFloat ax = CGRectGetMinX([a[@"rect"] CGRectValue]);
+        CGFloat bx = CGRectGetMinX([b[@"rect"] CGRectValue]);
+        if (ax < bx) return NSOrderedAscending;
+        if (ax > bx) return NSOrderedDescending;
+        return NSOrderedSame;
+    }];
+    return [sorted subarrayWithRange:NSMakeRange(0, 7)];
+}
+
+- (void)attemptLayerSkinOnContainer:(UIView *)container {
+    CALayer *root = container.layer;
+    NSArray<NSDictionary *> *row = [self iconRowInContainerLayer:root];
+    if (!row) {
+        // Chi ghi no-row khi cau truc vua thay doi (tranh spam moi 1.2s) —
+        // processContainer da cap nhat gLastLayerSignature truoc khi goi.
+        static NSString *lastNoRowSig = nil;
+        NSString *sig = gLastLayerSignature ?: @"";
+        if (![sig isEqualToString:lastNoRowSig ?: @""]) {
+            lastNoRowSig = sig;
+            NSMutableArray<NSString *> *lines = [NSMutableArray array];
+            int budget = 200;
+            [self dumpLayer:root depth:0 lines:lines budget:&budget];
+            RSLog(@"skin-layer: no-row — khong gom duoc hang icon sach (can >=7 layer contents gan vuong 28-56pt cung hang) trong container; dump layer kem theo (%lu dong):\n%@",
+                  (unsigned long)lines.count, [lines componentsJoinedByString:@"\n"]);
+        }
+        return;
+    }
+    NSArray<NSString *> *order = [self typeOrder];
+    for (NSUInteger i = 0; i < row.count; i++) {
+        CALayer *icon = row[i][@"layer"];
+        NSString *type = order[i];
+        [self placeSkinForType:type onIconLayer:icon containerLayer:root];
+    }
+}
+
+// Dat 1 CALayer RSkin.<type> len tren layer icon goc. Tra ve YES neu vua
+// dat moi (NO neu da co san hoac khong dat duoc).
+- (BOOL)placeSkinForType:(NSString *)type onIconLayer:(CALayer *)iconLayer containerLayer:(CALayer *)containerLayer {
+    CALayer *parent = iconLayer.superlayer;
+    if (!parent) return NO;
+    NSString *skinName = [NSString stringWithFormat:@"RSkin.%@", type];
+    for (CALayer *sib in parent.sublayers) {
+        if ([sib.name isEqualToString:skinName]) {
+            // Da co lop skin cho loai nay trong cung superlayer: chi can
+            // chac chan layer goc (neu la la) dang bi an, roi thoi.
+            if (iconLayer.sublayers.count == 0 && iconLayer.contents && iconLayer.opacity != 0) {
+                iconLayer.opacity = 0;
+                RSLog(@"skin-layer: %@ — da co RSkin san, an lai layer goc %@ frame %@",
+                      type, NSStringFromClass([iconLayer class]), NSStringFromCGRect(iconLayer.frame));
+            }
+            return NO;
+        }
+    }
+    UIImage *img = RSSkinImage(type);
+    if (!img) return NO;
+    CALayer *skin = [CALayer layer];
+    skin.name = skinName;
+    skin.contents = (id)img.CGImage;
+    skin.contentsGravity = kCAGravityResizeAspect;
+    skin.frame = iconLayer.frame;
+    CGFloat maxZ = iconLayer.zPosition;
+    for (CALayer *sib in parent.sublayers) {
+        if (sib.zPosition > maxZ) maxZ = sib.zPosition;
+    }
+    skin.zPosition = maxZ + 1;
+    [parent addSublayer:skin];
+    BOOL hidOriginal = NO;
+    if (iconLayer.sublayers.count == 0 && iconLayer.contents) {
+        iconLayer.opacity = 0;
+        hidOriginal = YES;
+    }
+    gLayerPlaceCount++;
+    gStatLayerCounts[type] = @([gStatLayerCounts[type] longValue] + 1);
+    CGRect inContainer = [containerLayer convertRect:iconLayer.bounds fromLayer:iconLayer];
+    RSLog(@"skin-layer: dat %@ — layer dich: %@ frame(trong superlayer)=%@ frame(trong container)=%@ superlayer=%@ anLayerGoc=%d",
+          type, NSStringFromClass([iconLayer class]),
+          NSStringFromCGRect(iconLayer.frame), NSStringFromCGRect(inContainer),
+          NSStringFromClass([parent class]), hidOriginal ? 1 : 0);
+    return YES;
+}
+
+#pragma mark Probe view (giu tu 1.0.1 — chi de bo canh, khong phu hinh)
+
+- (void)logSuperviewChainOfView:(UIView *)view key:(NSString *)key label:(NSString *)label {
+    NSMutableArray<NSString *> *chain = [NSMutableArray array];
     UIView *cur = view;
-    UIView *fallback = nil;
     int level = 0;
     while (cur && level < 40) {
         NSString *lbl = [cur.accessibilityLabel isKindOfClass:[NSString class]] ? cur.accessibilityLabel : @"";
@@ -480,113 +765,26 @@ static NSString * _Nullable RSKeyForImageName(NSString *name) {
                           level, NSStringFromClass([cur class]),
                           NSStringFromCGRect(cur.frame), lbl,
                           [cur isKindOfClass:[UIWindow class]] ? @" (WINDOW)" : @""]];
-        if (cur != view) {
-            CGSize s = cur.bounds.size;
-            if (s.width >= 14 && s.width <= 64 && s.height >= 14 && s.height <= 64) {
-                return cur;
-            }
-            if (!fallback && s.width >= 14 && s.height >= 14 && s.height <= 64) {
-                fallback = cur;
-            }
-        }
         cur = cur.superview;
         level++;
     }
-    return fallback;
-}
-
-- (void)handleLabelledView:(UIView *)view key:(NSString *)key label:(NSString *)label {
-    // Truong hop 1: view mang nhan co kich thuoc that — phu len chinh no
-    // (hanh vi 1.0.0, dung cho icon tong ket duoi bai viet).
-    if (view.bounds.size.width >= 4 && view.bounds.size.height >= 4) {
-        UIView *existing = [self existingOverlayIn:view];
-        if (existing) {
-            existing.frame = view.bounds;
-            return;
-        }
-        UIImage *img = RSSkinImage(key);
-        if (!img) return;
-        UIImageView *overlay = [[UIImageView alloc] initWithImage:img];
-        overlay.tag = RS_OVERLAY_TAG;
-        overlay.frame = view.bounds;
-        overlay.contentMode = UIViewContentModeScaleAspectFit;
-        overlay.userInteractionEnabled = NO;
-        overlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-        [view addSubview:overlay];
-        gOverlayCount++;
-        gStatOverlayCounts[key] = @([gStatOverlayCounts[key] longValue] + 1);
-        RSLog(@"overlay: phu %@ len %@ (label '%@', frame %@)",
-              key, NSStringFromClass([view class]), label,
-              NSStringFromCGRect(view.frame));
-        return;
-    }
-    // Truong hop 2 (LOI 1.0.0): view mang nhan kich thuoc 0x0 — phu len do
-    // la vo hinh. Leo chuoi superview tim NEO co kich thuoc that.
-    NSMutableArray<NSString *> *chain = [NSMutableArray array];
-    UIView *anchor = [self anchorForView:view chain:chain];
-    BOOL firstForKey = ![gChainLoggedKeys containsObject:key];
-    if (firstForKey) [gChainLoggedKeys addObject:key];
-    if (!anchor) {
-        if (firstForKey) {
-            RSLog(@"overlay: '%@' (%@) view 0x0, KHONG tim thay neo (no-anchor) — chuoi superview:\n%@",
-                  label, key, [chain componentsJoinedByString:@"\n"]);
-        }
-        return;
-    }
-    if ([self existingOverlayIn:anchor]) {
-        // Neo da co lop phu (ComponentKit tai tao view nhan lien tuc, hoac
-        // nhieu nhan dung chung 1 neo) — khong phu trung.
-        return;
-    }
-    UIImage *img = RSSkinImage(key);
-    if (!img) return;
-    CGFloat side = MIN(anchor.bounds.size.height, 48.0);
-    side = MIN(side, anchor.bounds.size.width);
-    if (side < 8) return;
-    UIImageView *overlay = [[UIImageView alloc] initWithImage:img];
-    overlay.tag = RS_OVERLAY_TAG;
-    overlay.contentMode = UIViewContentModeScaleAspectFit;
-    overlay.userInteractionEnabled = NO;
-    overlay.frame = CGRectMake((anchor.bounds.size.width - side) / 2.0,
-                               (anchor.bounds.size.height - side) / 2.0,
-                               side, side);
-    [anchor addSubview:overlay];
-    [anchor bringSubviewToFront:overlay];
-    gOverlayCount++;
-    gStatOverlayCounts[key] = @([gStatOverlayCounts[key] longValue] + 1);
-    RSLog(@"overlay: phu %@ len NEO %@ (label '%@', neo frame %@, view goc frame %@)",
-          key, NSStringFromClass([anchor class]), label,
-          NSStringFromCGRect(anchor.frame), NSStringFromCGRect(view.frame));
-    if (firstForKey) {
-        RSLog(@"overlay: chuoi superview cua '%@' (%@) — neo la muc in dam:\n%@",
-              label, key, [chain componentsJoinedByString:@"\n"]);
-    }
+    RSLog(@"probe-view: '%@' (%@) window=%@ | chuoi superview:\n%@",
+          label, key,
+          view.window ? NSStringFromClass([view.window class]) : @"(khong co window)",
+          [chain componentsJoinedByString:@"\n"]);
 }
 
 - (void)dumpProbeWithLabelled:(NSArray<NSDictionary *> *)labelled {
-    // Phan 1: tung view mang nhan — chuoi superview day du + cay con cua no.
-    // Day la du lieu neo ma 1.0.0 thieu (dump cu chi di cay chinh cua
-    // FBShakeWindow va bi cat o 20 dong).
     for (NSDictionary *item in labelled) {
         UIView *v = item[@"view"];
-        NSString *key = item[@"key"];
-        NSString *label = item[@"label"];
-        NSMutableArray<NSString *> *chain = [NSMutableArray array];
-        [self anchorForView:v chain:chain];
-        RSLog(@"probe-view: '%@' (%@) window=%@ | chuoi superview:\n%@",
-              label, key,
-              v.window ? NSStringFromClass([v.window class]) : @"(khong co window)",
-              [chain componentsJoinedByString:@"\n"]);
+        [self logSuperviewChainOfView:v key:item[@"key"] label:item[@"label"]];
         NSMutableArray<NSString *> *lines = [NSMutableArray array];
         int budget = 120;
         [self dumpView:v depth:0 lines:lines budget:&budget];
         RSLog(@"probe-view: cay con cua '%@' (%@) (%lu dong):\n%@",
-              label, key, (unsigned long)lines.count,
+              item[@"label"], item[@"key"], (unsigned long)lines.count,
               [lines componentsJoinedByString:@"\n"]);
     }
-    // Phan 2: MOI cua so (khong chi cua so khoa) — khay reaction co the nam
-    // o cua so rieng. Bo qua cay con cua UITextView (o nhiem log nhu ban
-    // 1.0.0 bi cay UITextView cua bang RS chiem dump).
     for (UIWindow *win in [self allWindows]) {
         if (win.hidden) continue;
         NSMutableArray<NSString *> *lines = [NSMutableArray array];
@@ -608,11 +806,6 @@ static NSString * _Nullable RSKeyForImageName(NSString *name) {
         UIImage *im = ((UIImageView *)view).image;
         extra = im ? [NSString stringWithFormat:@" image=%@", im] : @" image=nil";
     }
-    // Facebook ve bang ComponentKit + lop C++ (FBRichTextLayer khong phoi
-    // chuoi qua ObjC — ClownEdit da chung minh). Reaction rat co the la
-    // drawable Keyframes/KF ve thang len layer nen probe ghi ca class cua
-    // layer.contents (CGImage / KFImage / drawable la) + so sublayer.
-    // KHONG cat view 0x0 mang nhan reaction: chinh chung la dau moi.
     id contents = view.layer.contents;
     NSString *contentsInfo = contents
         ? [NSString stringWithFormat:@" contents=%@", NSStringFromClass([contents class])]
@@ -626,7 +819,6 @@ static NSString * _Nullable RSKeyForImageName(NSString *name) {
         return;
     }
     for (UIView *sub in view.subviews) {
-        if (sub.tag == RS_OVERLAY_TAG) continue;
         [self dumpView:sub depth:depth + 1 lines:lines budget:budget];
     }
 }
@@ -650,7 +842,6 @@ static UIImage * _Nullable RSReplacementForName(NSString *name) {
     gImageHookFireCount++;
     gStatImageHookHits++;
     if (key.length == 0) {
-        // Ten co "reaction"/"emoji" nhung khong khop loai nao: probe thuan.
         if (![gSeenImageNames containsObject:name]) {
             [gSeenImageNames addObject:name];
             RSLog(@"probe-img: ten anh reaction chua khop loai: '%@'", name);
@@ -696,8 +887,7 @@ static UIImage * _Nullable RSReplacementForName(NSString *name) {
     @autoreleasepool {
         gLogQueue = dispatch_queue_create("com.anhdang.fbreactionskin.log", DISPATCH_QUEUE_SERIAL);
         gSeenImageNames = [NSMutableSet set];
-        gChainLoggedKeys = [NSMutableSet set];
-        gStatOverlayCounts = [NSMutableDictionary dictionary];
+        gStatLayerCounts = [NSMutableDictionary dictionary];
         RSLoadState();
         gStatStartups++;
         RSReloadPrefs();
@@ -705,7 +895,7 @@ static UIImage * _Nullable RSReplacementForName(NSString *name) {
         RSLogAlways(@"=== FBReactionSkin %@ khoi dong trong %@ | enabled=%d debugLog=%d ===",
                     RS_VERSION, [[NSBundle mainBundle] bundleIdentifier], gEnabled, gDebugLog);
         RSLogAlways(@"prefs: nguon doc cai dat = %@", RSLastPrefsSource());
-        RSLogAlways(@"hooks: UIImage imageNamed x2 da cai (lop 1); scanner lop 2 se chay sau khi app active; nhat ky xem o Cai dat > FBReactionSkin > Nhat ky (khong con nut noi trong Facebook)");
+        RSLogAlways(@"hooks: UIImage imageNamed x2 da cai (lop 1); scanner se dinh vi container reaction va dump cay LAYER + thu thay hinh o tang layer (1.0.2 — khong con phu hinh len view); nhat ky xem o Cai dat > FBReactionSkin > Nhat ky");
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
                                         RSPrefsChangedCallback, RS_PREFS_CHANGED_NOTIFICATION,
                                         NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
@@ -715,8 +905,8 @@ static UIImage * _Nullable RSReplacementForName(NSString *name) {
                 [[RSManager shared] startScanner];
                 [[RSManager shared] startFlushTimer];
             } @catch (NSException *e) {
-                gLayer2Disabled = YES;
-                RSLogAlways(@"khoi dong scanner loi %@ — tat lop 2", e.name);
+                gScannerDisabled = YES;
+                RSLogAlways(@"khoi dong scanner loi %@ — tat scanner", e.name);
             }
         });
     }
