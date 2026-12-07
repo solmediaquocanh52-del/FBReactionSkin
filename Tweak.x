@@ -401,7 +401,7 @@ static NSString * _Nullable RSKeyForImageName(NSString *name) {
 - (BOOL)isCoverLayer:(CALayer *)layer;
 - (NSDictionary * _Nullable)rowFromSublayersOfLayer:(CALayer *)parent window:(UIWindow *)window;
 - (void)collectRowsInLayer:(CALayer *)layer window:(UIWindow *)window depth:(int)depth into:(NSMutableArray<NSDictionary *> *)into;
-- (NSDictionary * _Nullable)detectionWithCentres:(NSArray<NSValue *> *)centres union:(CGRect)union iconSize:(CGFloat)iconSize window:(UIWindow *)window detector:(NSString *)detector iconLayers:(NSArray<CALayer *> * _Nullable)iconLayers;
+- (NSDictionary * _Nullable)detectionWithCentres:(NSArray<NSValue *> *)centres unionRect:(CGRect)unionRect iconSize:(CGFloat)iconSize window:(UIWindow *)window detector:(NSString *)detector iconLayers:(NSArray<CALayer *> * _Nullable)iconLayers;
 - (NSDictionary * _Nullable)fallbackFromContainer:(UIView *)container detector:(NSString *)detector;
 - (NSDictionary * _Nullable)fallbackFromTouchWithDetector:(NSString *)detector;
 - (NSDictionary * _Nullable)detectTrayWithContainer:(UIView * _Nullable)container labelled:(NSArray<NSDictionary *> *)labelled signatureChanged:(BOOL)sigChanged;
@@ -884,15 +884,15 @@ shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherG
 
 // Chuan hoa 1 phat hien: du 7 tam thi giu nguyen (kem layer icon neu du 7),
 // thieu/du thi noi suy 7 tam chia deu theo chieu rong union.
-- (NSDictionary * _Nullable)detectionWithCentres:(NSArray<NSValue *> *)centres union:(CGRect)union iconSize:(CGFloat)iconSize window:(UIWindow *)window detector:(NSString *)detector iconLayers:(NSArray<CALayer *> * _Nullable)iconLayers {
-    if (!window || CGRectIsNull(union) || CGRectIsEmpty(union)) return nil;
+- (NSDictionary * _Nullable)detectionWithCentres:(NSArray<NSValue *> *)centres unionRect:(CGRect)unionRect iconSize:(CGFloat)iconSize window:(UIWindow *)window detector:(NSString *)detector iconLayers:(NSArray<CALayer *> * _Nullable)iconLayers {
+    if (!window || CGRectIsNull(unionRect) || CGRectIsEmpty(unionRect)) return nil;
     NSArray<NSValue *> *useCentres = centres;
     NSArray<CALayer *> *useLayers = iconLayers ?: @[];
     if (centres.count != 7) {
         NSMutableArray<NSValue *> *even = [NSMutableArray array];
-        CGFloat cy = CGRectGetMidY(union);
-        CGFloat first = CGRectGetMinX(union) + iconSize / 2.0;
-        CGFloat last = CGRectGetMaxX(union) - iconSize / 2.0;
+        CGFloat cy = CGRectGetMidY(unionRect);
+        CGFloat first = CGRectGetMinX(unionRect) + iconSize / 2.0;
+        CGFloat last = CGRectGetMaxX(unionRect) - iconSize / 2.0;
         if (last <= first) return nil;
         for (int i = 0; i < 7; i++) {
             CGFloat x = first + (last - first) * (CGFloat)i / 6.0;
@@ -904,7 +904,7 @@ shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherG
         useLayers = @[];
     }
     return @{@"centres": useCentres,
-             @"union": [NSValue valueWithCGRect:union],
+             @"union": [NSValue valueWithCGRect:unionRect],
              @"iconSize": @(iconSize),
              @"window": window,
              @"detector": detector,
@@ -920,7 +920,7 @@ shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherG
     CGFloat x = CGRectGetMinX(crect) + (crect.size.width - pillW) / 2.0;
     CGFloat y = CGRectGetMinY(crect) - pillH - 10;
     if (y < 44) y = CGRectGetMinY(crect) + 14;
-    CGRect union = CGRectMake(x, y, pillW, pillH);
+    CGRect unionRect = CGRectMake(x, y, pillW, pillH);
     CGFloat iconSize = 40;
     NSMutableArray<NSValue *> *centres = [NSMutableArray array];
     CGFloat first = x + 30, last = x + pillW - 30;
@@ -928,7 +928,7 @@ shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherG
         CGFloat cx = first + (last - first) * (CGFloat)i / 6.0;
         [centres addObject:[NSValue valueWithCGPoint:CGPointMake(cx, y + pillH / 2.0)]];
     }
-    return [self detectionWithCentres:centres union:union iconSize:iconSize
+    return [self detectionWithCentres:centres unionRect:unionRect iconSize:iconSize
                                window:container.window detector:detector iconLayers:@[]];
 }
 
@@ -942,7 +942,7 @@ shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherG
     if (x > maxX) x = maxX;
     CGFloat y = gTouchPoint.y - pillH - 20;
     if (y < 44) y = gTouchPoint.y + 24;
-    CGRect union = CGRectMake(x, y, pillW, pillH);
+    CGRect unionRect = CGRectMake(x, y, pillW, pillH);
     CGFloat iconSize = 40;
     NSMutableArray<NSValue *> *centres = [NSMutableArray array];
     CGFloat first = x + 30, last = x + pillW - 30;
@@ -950,7 +950,7 @@ shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherG
         CGFloat cx = first + (last - first) * (CGFloat)i / 6.0;
         [centres addObject:[NSValue valueWithCGPoint:CGPointMake(cx, y + pillH / 2.0)]];
     }
-    return [self detectionWithCentres:centres union:union iconSize:iconSize
+    return [self detectionWithCentres:centres unionRect:unionRect iconSize:iconSize
                                window:win detector:detector iconLayers:@[]];
 }
 
@@ -973,7 +973,7 @@ shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherG
         }
         if (bestD1) {
             return [self detectionWithCentres:bestD1[@"rawCentres"]
-                                        union:[bestD1[@"union"] CGRectValue]
+                                        unionRect:[bestD1[@"union"] CGRectValue]
                                      iconSize:[bestD1[@"iconSize"] doubleValue]
                                        window:bestD1[@"window"]
                                      detector:@"D1"
@@ -986,7 +986,7 @@ shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherG
             if (rows.count > 0) {
                 NSDictionary *row = rows.firstObject;
                 return [self detectionWithCentres:row[@"rawCentres"]
-                                            union:[row[@"union"] CGRectValue]
+                                            unionRect:[row[@"union"] CGRectValue]
                                          iconSize:[row[@"iconSize"] doubleValue]
                                            window:row[@"window"]
                                          detector:@"D2"
@@ -1036,7 +1036,7 @@ shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherG
                         CGFloat cx = first + (last - first) * (CGFloat)i / 6.0;
                         [centres addObject:[NSValue valueWithCGPoint:CGPointMake(cx, CGRectGetMidY(r))]];
                     }
-                    NSDictionary *det = [self detectionWithCentres:centres union:r iconSize:iconSize
+                    NSDictionary *det = [self detectionWithCentres:centres unionRect:r iconSize:iconSize
                                                             window:g[@"window"] detector:@"D3" iconLayers:@[]];
                     if (det) return det;
                 }
