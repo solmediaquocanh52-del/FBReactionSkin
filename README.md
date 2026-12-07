@@ -1,4 +1,4 @@
-# FBReactionSkin 1.0.2
+# FBReactionSkin 1.0.3 — BẢN THỬ CUỐI
 
 Đổi hình 7 reaction có sẵn của Facebook (Like, Love, Care, Haha, Wow, Sad, Angry)
 sang phong cách **Cinematic** bóng kính — chỉ đổi phần hiển thị trên máy này,
@@ -8,80 +8,83 @@ bấm vào vẫn gửi đúng loại reaction gốc lên server.
 - App đích: Facebook iOS — bundle ID `com.facebook.Facebook`
   (đã kiểm chứng qua iTunes Lookup, App Store id 284882215)
 
-## Thay đổi 1.0.2 (theo log máy thật của 1.0.1, phiên 2026-12-08 02:43)
+## Vì sao 1.0.3 đổi hẳn cơ chế
 
-Anh báo "vẫn lỗi" — log chốt được cấu trúc thật:
+Ba vòng đầu đều không hiện được hình trên máy thật:
 
-- **Cả 7 view mang nhãn reaction KHÔNG phải icon.** Mỗi view là `UIView`
-  kích thước `{0,0}` chỉ chứa đúng 1 `UILabel` có kích thước bằng độ dài
-  của TÊN reaction (Thích 30.7×13.3, Yêu thích 50.7×13.3, Thương thương
-  83×13.3, Haha 28.3, Wow 26.3, Buồn 28, Phẫn nộ 44 — đều cao 13.3).
-  Chúng là thành phần **nhãn chữ**. Phủ hình lên khung view (cả 1.0.0 lẫn
-  bản neo-của-1.0.1) là vô nghĩa — bộ đếm 1.0.1 ghi 21 lần phủ vô hình.
-  → **1.0.2 bỏ hẳn cơ chế phủ hình lên view.**
-- **Cả 7 view nhãn dùng chung 1 view cha:** `UIView {{28, y}, {334, 0}}`
-  nằm trực tiếp dưới `FBNewsFeedView` (y trôi 580→547→444 theo cuộn feed —
-  nó đi cùng 1 bài viết), **layer của nó có 15 sublayer**. 334pt ≈ chiều
-  rộng khay reaction. Hình học icon thật gần như chắc chắn nằm trong cây
-  LAYER của container này — chưa vòng nào dump cây layer cả. Cửa sổ còn có
-  `_FBFeedbackReactionsTouchHandlerView` phủ feed.
-- **Kênh log ở Cài đặt chạy được** (log 1.0.1 được xuất từ Cài đặt):
-  nguồn thắng là *file prefs trong container Facebook*, KHÔNG phải
-  CFPreferences (kênh CF không cho ra gì đọc được). Giữ nguyên thứ tự
-  nguồn của trình xem log, không đụng vào.
-- Lớp 1 `imageNamed`: vẫn **0 lần khớp**.
+- **1.0.0** — móc `UIImage imageNamed` theo tên reaction: 0 lần khớp cả phiên;
+  phủ hình lên view mang nhãn: view nhãn có khung `0×0` nên vô hình.
+- **1.0.1** — chốt cấu trúc: 7 view mang nhãn KHÔNG phải icon, mỗi view chỉ
+  chứa 1 `UILabel` cỡ chữ của tên reaction; cả 7 chung 1 view cha
+  `UIView {{28,y},{334,0}}` trực tiếp dưới `FBNewsFeedView`, layer có
+  15 sublayer. Phủ hình theo khung view là vô nghĩa.
+- **1.0.2** — đặt `CALayer` hình Cinematic (`RSkin.*`) lên các layer icon
+  trong cây layer của container + ẩn layer gốc: anh vẫn báo "vẫn lỗi".
 
-### Cơ chế 1.0.2 — chuyển từ khung view sang cây LAYER
+→ **1.0.3 không cố thay thế cách Facebook tự vẽ nữa.** Không sửa layer/view
+nào của Facebook, không ẩn layer gốc, không đặt `RSkin.*`.
 
-- **Định vị:** nhãn reaction chỉ còn là tín hiệu kích hoạt để tìm
-  container (view cha [1] của view nhãn: `UIView` ngang 334pt, cao 0,
-  trực tiếp dưới `FBNewsFeedView`).
-- **Probe mới (trọng tâm):** khi tìm thấy container, dump đệ quy cây
-  LAYER của nó (sâu 4, ngân sách ~200 dòng): mỗi sublayer ghi class,
-  frame của layer, class của `contents` (CGImage / drawable KF / khác),
-  `name`, `hidden`, `zPosition`. Tối đa 3 lần dump/phiên + dump thêm mỗi
-  khi số sublayer hoặc frame của sublayer thay đổi đáng kể. Cũng dump cây
-  layer của view khác có layer 10–20 sublayer và chiều rộng 300–360 khi
-  nghi ngờ khay đang mở. Log ghi rõ hình học layer của container có đổi
-  khi ≥4 nhãn hiện diện so với khi không.
-- **Thử thay hình ở tầng layer:** từ cây layer của container, tìm layer
-  ứng viên icon = layer (hoặc layer cháu) có `contents`, khung gần vuông
-  28–56pt, xếp thành 1 hàng ngang; sắp theo x, 7 layer đầu tiên từ trái
-  sang phải ↦ like, love, care, haha, wow, sad, angry. Mỗi loại thêm 1
-  `CALayer` tên `RSkin.<loại>` (contents = CGImage Cinematic,
-  `contentsGravity` resizeAspect, frame = frame của layer icon gốc trong
-  hệ toạ độ của superlayer của nó, `zPosition` trên các layer anh em) vào
-  superlayer của layer gốc; layer gốc chỉ bị ẩn (`opacity` 0) khi nó là
-  layer lá chứa contents (log ghi rõ đã ẩn gì; ComponentKit tự tái tạo
-  layer nên không có ẩn vĩnh viễn nào bị lưu lại). Mỗi lượt quét (1.2s)
-  tự kiểm tra/sửa theo tên `RSkin.*` — không đặt trùng. Không gom được
-  thành 1 hàng sạch thì ghi `no-row` kèm dump layer đầy đủ và **không đặt
-  gì cả** (kết quả probe thuần cho lượt quét đó).
+## Cơ chế 1.0.3 — KHAY TỰ VẼ phủ lên khay thật
+
+Khi khay reaction thật **mở**, tweak vẽ khay của chính mình đè đúng lên vị
+trí khay thật: viên kính tối Cinematic (nền đen kính ~88%, viền sáng mảnh,
+bo tròn, bóng đổ) + 7 hình Cinematic nằm **đúng tâm của 7 icon gốc**.
+
+- **Khay tự vẽ không nhận chạm:** `userInteractionEnabled = NO` cho cover
+  và mọi view con — mọi thao tác chạm/trượt/thả đều xuyên xuống khay thật
+  bên dưới, Facebook tự xử lý việc chọn reaction như nguyên bản.
+- **Phản chiếu trạng thái chọn:** khi icon gốc đang được chọn (to hơn
+  ≥1.25 lần các icon anh em lúc trượt chọn), icon Cinematic tương ứng
+  phóng to theo đúng tỉ lệ và hiện tên tiếng Việt phía trên khay.
+- Mất dấu hiệu khay mở ở 2 lượt quét nhanh (0.15s) liên tiếp → ẩn cover.
+
+### Phát hiện "khay đang mở" — 4 dấu hiệu độc lập (chỉ cần 1 cái bắn)
+
+- **D1 — hàng layer icon:** quét cây layer của mọi cửa sổ tìm 1 hàng
+  ngang ≥6 layer có `contents`, gần vuông 28–64pt, hiển thị thật, tổng
+  rộng 260–380, cao ≤80, nằm trong 75% phía trên màn hình → lấy đúng tâm
+  icon thật. Thiếu icon thì nội suy tâm chia đều theo bề rộng hàng.
+- **D2 — container đã biết:** container 334pt dưới `FBNewsFeedView` —
+  cây layer con của nó xuất hiện hàng icon như D1, hoặc cấu trúc layer
+  của nó thay đổi đáng kể trong lúc đang ấn giữ → dùng hình học của
+  container.
+- **D3 — cụm nhãn có hình học thật:** ≥4 view nhãn reaction mà chuỗi
+  view cha cho ra khung thật 260–380 × 30–90 → dùng khung đó, tâm icon
+  chia đều.
+- **D4 — dấu vết ấn giữ:** gesture nhận diện ấn giữ do chính tweak gắn
+  quan sát trên cửa sổ Facebook (không chặn chạm, `cancelsTouchesInView
+  = NO`, nhận diện đồng thời) đang ở Began/Changed + có container →
+  hình học dự phòng: khay rộng 334 canh theo container, nằm ngay phía
+  trên container (không có container thì canh theo điểm chạm).
+
+Mọi bước phát hiện/vẽ đều bọc `@try/@catch` — lỗi bất kỳ thì cover tự
+tắt cho phiên đó, Facebook chạy nguyên bản.
 
 ## Giữ nguyên từ các bản trước
 
 - Nhật ký ở **Cài đặt → FBReactionSkin → Nhật ký** (xem / chia sẻ / xoá +
-  số liệu trạng thái) — không còn nút nổi trong Facebook từ 1.0.1.
+  số liệu trạng thái, nay có thêm số lần khay tự vẽ đã hiện theo từng
+  dấu hiệu D1–D4) — không có nút nổi trong Facebook.
 - Cài đặt đọc bằng **file thang** là đường chính (bài học ClownEdit 1.0.5
   đã chứng minh trên Facebook), CFPreferences chỉ là dự phòng; log khởi
   động ghi rõ nguồn đã cấp cài đặt.
 - Log `Documents/FBReactionSkin.log` trong sandbox Facebook làm dự phòng,
-  ghi bất đồng bộ, trần ~5MB; kênh CFPreferences giữ nguyên như cũ.
-- Lớp 1: móc `UIImage imageNamed` (rẻ, giữ lại nhưng không trông cậy).
+  ghi bất đồng bộ, trần ~5MB; kênh CFPreferences giữ nguyên.
+- Lớp 1: móc `UIImage imageNamed` (rẻ, vô hại, giữ lại nhưng không trông cậy).
 - Hình Cinematic: 7 PNG 240×240 trong `layout/Library/FBReactionSkin/`.
+- Công tắc riêng **Khay tự vẽ** (`coverTray`, mặc định Bật) trong Cài đặt
+  để tắt riêng phần cover mà không tắt cả tweak.
 
-## Cách test bản 1.0.2 trên máy
+## Cách test bản 1.0.3 trên máy (chỉ phán quyết bằng mắt — không cần gửi log)
 
 1. Cài .deb, respring nếu Sileo yêu cầu.
 2. **Thoát hẳn Facebook rồi mở lại** (bắt buộc trước khi phán xét).
-3. Cuộn feed qua vài bài viết.
-4. **Ấn giữ nút Like và GIỮ khay reaction mở khoảng 5 giây** để máy quét
-   kịp bắt cây layer của khay đang mở; nếu icon trông đã đổi thì chụp
-   màn hình khay lại.
-5. Vào **Cài đặt → FBReactionSkin → Nhật ký → Chia sẻ log** gửi log về,
-   kèm 1 câu phán quyết: hình đã đổi / chưa đổi.
+3. **Ấn giữ nút Like và trượt qua khay reaction** — có thấy viên kính tối
+   Cinematic với 7 hình Cinematic hiện lên không, và thả tay trên 1 icon
+   thì reaction đó có được chọn đúng không?
+4. Phán quyết 1 câu: được / không được.
 
 Build: GitHub Actions, 3 scheme rootless / rootful / roothide
-(workflow ở `.github/workflows/build.yml`; bản rời `build-1.0.2.yml` đính kèm —
+(workflow ở `.github/workflows/build.yml`; bản rời `build-1.0.3.yml` đính kèm —
 khi tự đẩy tay, nhớ đặt file đó vào `.github/workflows/build.yml` và tạo commit mới,
 không bấm Re-run).

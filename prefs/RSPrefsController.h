@@ -1,4 +1,4 @@
-// RSPrefsController.h — FBReactionSkin 1.0.2
+// RSPrefsController.h — FBReactionSkin 1.0.3
 #import <UIKit/UIKit.h>
 #import <Preferences/PSListController.h>
 #import <Preferences/PSSpecifier.h>

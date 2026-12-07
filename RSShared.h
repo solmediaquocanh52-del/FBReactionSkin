@@ -1,16 +1,17 @@
-// RSShared.h — FBReactionSkin 1.0.2 (com.anhdang.fbreactionskin)
+// RSShared.h — FBReactionSkin 1.0.3 (com.anhdang.fbreactionskin)
 // Khai bao dung chung cho tweak: doc prefs thang tu file plist.
 #import <Foundation/Foundation.h>
 #import <CoreFoundation/CoreFoundation.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
-#define RS_VERSION @"1.0.2"
+#define RS_VERSION @"1.0.3"
 #define RS_PREFS_DOMAIN @"com.anhdang.fbreactionskin"
 #define RS_PREFS_CHANGED_NOTIFICATION CFSTR("com.anhdang.fbreactionskin/prefsChanged")
 
 #define RS_KEY_ENABLED @"enabled"
 #define RS_KEY_DEBUG_LOG @"debugLog"
+#define RS_KEY_COVER_TRAY @"coverTray"
 
 // Kenh nhat ky + trang thai qua CFPreferences (tweak ghi, trang Cai dat doc).
 // Facebook chay trong sandbox nen cac gia tri CFPreferences tu tien trinh
@@ -27,6 +28,8 @@ NS_ASSUME_NONNULL_BEGIN
 #define RS_KEY_STAT_OVERLAY_COUNTS @"statOverlayCounts"
 #define RS_KEY_STAT_LAYER_COUNTS @"statLayerCounts"
 #define RS_KEY_STAT_LAYER_DUMP_COUNT @"statLayerDumpCount"
+#define RS_KEY_STAT_COVER_COUNTS @"statCoverCounts"
+#define RS_KEY_STAT_COVER_SHOWS @"statCoverShows"
 #define RS_KEY_STAT_UPDATED_AT @"statUpdatedAt"
 
 // Doc prefs thang tu file plist o cac duong dan jailbreak (rootless/rootful/

@@ -1,8 +1,8 @@
 Package: com.anhdang.fbreactionskin
 Name: FBReactionSkin
-Version: 1.0.2
+Version: 1.0.3
 Architecture: iphoneos-arm
-Description: Đổi hình 7 reaction có sẵn của Facebook (Like, Love, Care, Haha, Wow, Sad, Angry) sang phong cách Cinematic bóng kính — chỉ đổi phần hiển thị trên máy này, bấm vào vẫn gửi đúng loại reaction gốc. 1.0.2: bỏ hẳn cơ chế phủ hình lên view (log 1.0.1 chốt: view mang nhãn chỉ là nhãn chữ 0x0, phủ lên là vô hình) — chuyển sang tầng LAYER: định vị container reaction (view 334pt dưới FBNewsFeedView, layer 15 sublayer) qua nhãn, dump cây layer của nó, và thử đặt CALayer hình Cinematic (RSkin.*) lên các layer icon thật trong cây layer; nhật ký vẫn ở Cài đặt → FBReactionSkin → Nhật ký.
+Description: Đổi hình 7 reaction có sẵn của Facebook (Like, Love, Care, Haha, Wow, Sad, Angry) sang phong cách Cinematic bóng kính — chỉ đổi phần hiển thị trên máy này, bấm vào vẫn gửi đúng loại reaction gốc. 1.0.3 (bản thử cuối): bỏ hẳn hướng thay thế cách Facebook tự vẽ (móc tên ảnh, phủ hình lên view, đặt layer RSkin.* — cả 3 đều không hiện trên máy thật) — chuyển sang KHAY TỰ VẼ: khi khay reaction thật mở, tweak vẽ khay kính tối Cinematic của mình đè đúng lên khay thật với 7 hình Cinematic nằm đúng tâm icon gốc; khay tự vẽ không nhận chạm (userInteractionEnabled = NO) nên mọi thao tác chọn vẫn chạy nguyên bản ở khay thật bên dưới; phát hiện khay mở bằng 4 dấu hiệu độc lập (hàng layer icon / container 334pt / cụm nhãn / dấu vết ấn giữ). Có công tắc "Khay tự vẽ" riêng trong Cài đặt; nhật ký vẫn ở Cài đặt → FBReactionSkin → Nhật ký.
 Maintainer: Anh Dang
 Author: Anh Dang
 Section: Tweaks

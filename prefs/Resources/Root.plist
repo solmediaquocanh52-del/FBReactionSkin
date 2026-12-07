@@ -28,11 +28,25 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.anhdang.fbreactionskin</string>
+			<key>key</key>
+			<string>coverTray</string>
+			<key>label</key>
+			<string>Khay tự vẽ</string>
+			<key>PostNotification</key>
+			<string>com.anhdang.fbreactionskin/prefsChanged</string>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
 			<string>PHONG CÁCH</string>
 			<key>footerText</key>
-			<string>Phong cách hình: Cinematic (cố định ở bản 1.0.2).</string>
+			<string>Phong cách hình: Cinematic (cố định ở bản 1.0.3). Cơ chế bản này: khi khay reaction thật mở, tweak vẽ khay Cinematic của mình đè đúng lên khay thật — khay tự vẽ chỉ để nhìn, mọi thao tác chạm vẫn xuyên xuống khay thật của Facebook nên chọn reaction chạy nguyên bản. Tắt "Khay tự vẽ" là tắt riêng phần này.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -86,7 +100,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>FBReactionSkin 1.0.2 — com.anhdang.fbreactionskin — chỉ chạy trong Facebook (com.facebook.Facebook).</string>
+			<string>FBReactionSkin 1.0.3 — com.anhdang.fbreactionskin — chỉ chạy trong Facebook (com.facebook.Facebook).</string>
 		</dict>
 		<dict>
 			<key>cell</key>

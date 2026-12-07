@@ -1,9 +1,8 @@
-// RSPrefsController.m — FBReactionSkin 1.0.2
+// RSPrefsController.m — FBReactionSkin 1.0.3
 // Trang Cai dat: cong tac bat/tat + muc NHAT KY nam ngay tai day (khong con
 // nut noi trong Facebook nua — yeu cau cua anh Quoc o ban 1.0.1).
-// 1.0.2: so lieu "phu hinh len view" duoc thay bang so lieu dat hinh o tang
-// LAYER (statLayerCounts + statLayerDumpCount; van doc du phong
-// statOverlayCounts cua cac ban truoc).
+// 1.0.3: so lieu chinh la KHAY TU VE (statCoverShows + statCoverCounts theo
+// dau hieu D1–D4); so lieu tang layer cua 1.0.2 chi con doc du phong.
 //
 // Nguon log theo thu tu uu tien:
 //  1) CFPreferences mien com.anhdang.fbreactionskin (khoa logLines + cac
@@ -74,6 +73,8 @@ static NSDictionary *RSLoadStats(NSString * _Nullable * _Nullable statsSource) {
         stats[@"overlayCounts"] = RSReadCFValue(@"statOverlayCounts") ?: @{};
         stats[@"layerCounts"] = RSReadCFValue(@"statLayerCounts") ?: stats[@"overlayCounts"];
         stats[@"layerDumpCount"] = RSReadCFValue(@"statLayerDumpCount") ?: @0;
+        stats[@"coverShows"] = RSReadCFValue(@"statCoverShows") ?: @0;
+        stats[@"coverCounts"] = RSReadCFValue(@"statCoverCounts") ?: @{};
         stats[@"settingsSource"] = RSReadCFValue(@"statSettingsSource") ?: @"(chua ro)";
         stats[@"updatedAt"] = RSReadCFValue(@"statUpdatedAt") ?: @"";
         if (statsSource) *statsSource = @"CFPreferences";
@@ -89,6 +90,8 @@ static NSDictionary *RSLoadStats(NSString * _Nullable * _Nullable statsSource) {
         stats[@"overlayCounts"] = cp[@"statOverlayCounts"] ?: @{};
         stats[@"layerCounts"] = cp[@"statLayerCounts"] ?: stats[@"overlayCounts"];
         stats[@"layerDumpCount"] = cp[@"statLayerDumpCount"] ?: @0;
+        stats[@"coverShows"] = cp[@"statCoverShows"] ?: @0;
+        stats[@"coverCounts"] = cp[@"statCoverCounts"] ?: @{};
         stats[@"settingsSource"] = cp[@"statSettingsSource"] ?: @"(chua ro)";
         stats[@"updatedAt"] = cp[@"statUpdatedAt"] ?: @"";
         if (statsSource) *statsSource = @"file prefs trong container Facebook";
@@ -109,6 +112,8 @@ static NSDictionary *RSLoadStats(NSString * _Nullable * _Nullable statsSource) {
             stats[@"overlayCounts"] = state[@"statOverlayCounts"] ?: @{};
             stats[@"layerCounts"] = state[@"statLayerCounts"] ?: stats[@"overlayCounts"];
             stats[@"layerDumpCount"] = state[@"statLayerDumpCount"] ?: @0;
+            stats[@"coverShows"] = state[@"statCoverShows"] ?: @0;
+            stats[@"coverCounts"] = state[@"statCoverCounts"] ?: @{};
             stats[@"settingsSource"] = @"(chi co trong Facebook)";
             stats[@"updatedAt"] = @"";
             if (statsSource) *statsSource = @"file state trong Documents Facebook";
@@ -153,38 +158,41 @@ static NSString *RSLoadLogText(NSString * _Nullable * _Nullable logSource) {
 }
 
 static NSString *RSStatusHeader(NSString *logSource, NSDictionary *stats, NSString *statsSource) {
-    NSDictionary *counts = [stats[@"layerCounts"] isKindOfClass:[NSDictionary class]]
-        ? stats[@"layerCounts"] : @{};
-    long layerTotal = 0;
-    NSMutableArray<NSString *> *perType = [NSMutableArray array];
-    for (NSString *k in @[@"like", @"love", @"care", @"haha", @"wow", @"sad", @"angry"]) {
-        long n = [counts[k] longValue];
-        layerTotal += n;
-        [perType addObject:[NSString stringWithFormat:@"%@:%ld", k, n]];
+    NSDictionary *coverCounts = [stats[@"coverCounts"] isKindOfClass:[NSDictionary class]]
+        ? stats[@"coverCounts"] : @{};
+    NSMutableArray<NSString *> *perDetector = [NSMutableArray array];
+    for (NSString *k in @[@"D1", @"D2", @"D3", @"D4"]) {
+        [perDetector addObject:[NSString stringWithFormat:@"%@:%ld", k, [coverCounts[k] longValue]]];
     }
     NSNumber *enabledVal = RSReadCFValue(@"enabled");
     NSString *enabledText = [enabledVal isKindOfClass:[NSNumber class]]
         ? ([enabledVal boolValue] ? @"BAT" : @"TAT") : @"(mac dinh BAT)";
+    NSNumber *coverVal = RSReadCFValue(@"coverTray");
+    NSString *coverText = [coverVal isKindOfClass:[NSNumber class]]
+        ? ([coverVal boolValue] ? @"BAT" : @"TAT") : @"(mac dinh BAT)";
     return [NSString stringWithFormat:
-        @"FBReactionSkin 1.0.2 — trang thai\n"
+        @"FBReactionSkin 1.0.3 — trang thai\n"
         @"Cong tac: %@\n"
+        @"Khay tu ve: %@\n"
         @"Nguon log dang hien: %@\n"
         @"Nguon trang thai: %@\n"
         @"So lan khoi dong trong Facebook: %@\n"
         @"Moc anh (lop 1): chay %@ lan, da thay hinh %@ lan\n"
-        @"Dat hinh tang layer: tong %ld lan (%@)\n"
+        @"Khay tu ve da hien: %@ lan (theo dau hieu: %@)\n"
         @"So lan dump probe: %@\n"
         @"So lan dump cay layer: %@\n"
         @"Nguon doc cai dat trong Facebook: %@\n"
         @"Cap nhat luc: %@\n"
         @"------------------------\n",
         enabledText,
+        coverText,
         logSource ?: @"?",
         statsSource ?: @"?",
         stats[@"startups"] ?: @"?",
         stats[@"imageHookHits"] ?: @"?",
         stats[@"imageReplaces"] ?: @"?",
-        layerTotal, [perType componentsJoinedByString:@" "],
+        stats[@"coverShows"] ?: @"?",
+        [perDetector componentsJoinedByString:@" "],
         stats[@"dumpCount"] ?: @"?",
         stats[@"layerDumpCount"] ?: @"?",
         stats[@"settingsSource"] ?: @"?",
@@ -332,16 +340,13 @@ static BOOL RSClearLogFromPrefs(void) {
         NSString *statsSource = nil;
         NSDictionary *stats = RSLoadStats(&statsSource);
         (void)RSLoadLogText(&logSource);
-        NSDictionary *counts = [stats[@"layerCounts"] isKindOfClass:[NSDictionary class]]
-            ? stats[@"layerCounts"] : @{};
-        long layerTotal = 0;
-        for (NSString *k in counts) layerTotal += [counts[k] longValue];
         NSString *footer = [NSString stringWithFormat:
             @"Nhật ký do Facebook gửi về trang này — không còn nút nổi trong "
-            @"Facebook. Nguồn log: %@. Khởi động: %@ lần, đặt hình tầng layer: "
-            @"%ld lần, dump probe: %@ lần, dump cây layer: %@ lần. Bấm Xem "
+            @"Facebook. Nguồn log: %@. Khởi động: %@ lần, khay tự vẽ đã hiện: "
+            @"%@ lần, dump probe: %@ lần, dump cây layer: %@ lần. Bấm Xem "
             @"nhật ký để đọc, Chia sẻ log để gửi, Xoá log để dọn.",
-            logSource ?: @"?", stats[@"startups"] ?: @"?", layerTotal,
+            logSource ?: @"?", stats[@"startups"] ?: @"?",
+            stats[@"coverShows"] ?: @"?",
             stats[@"dumpCount"] ?: @"?", stats[@"layerDumpCount"] ?: @"?"];
         PSSpecifier *logGroup = nil;
         for (PSSpecifier *spec in [self specifiers]) {
